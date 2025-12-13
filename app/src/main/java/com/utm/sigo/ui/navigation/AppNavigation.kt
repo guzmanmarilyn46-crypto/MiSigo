@@ -6,12 +6,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.utm.sigo.data.SigoRepository
 import com.utm.sigo.ui.screens.LoginScreen
 import com.utm.sigo.ui.screens.MainScreen
 
 @Composable
-fun AppNavigation(repository: SigoRepository) {
+fun AppNavigation() {
     val navController = rememberNavController()
 
     NavHost(
@@ -21,10 +20,10 @@ fun AppNavigation(repository: SigoRepository) {
         composable("login") {
             LoginScreen(
                 onLoginSuccess = { matricula ->
-                    // Pasar la matrícula como argumento
-                    navController.navigate("main/$matricula")
-                },
-                repository = repository
+                    navController.navigate("main/$matricula") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -33,18 +32,17 @@ fun AppNavigation(repository: SigoRepository) {
             arguments = listOf(
                 navArgument("matricula") {
                     type = NavType.StringType
-                    defaultValue = "20230001"
                 }
             )
         ) { backStackEntry ->
-            val matricula = backStackEntry.arguments?.getString("matricula") ?: "20230001"
+            val matricula = backStackEntry.arguments?.getString("matricula")
+                ?: return@composable
 
             MainScreen(
                 matricula = matricula,
-                repository = repository,
                 onLogout = {
                     navController.navigate("login") {
-                        popUpTo("login") { inclusive = true }
+                        popUpTo("main/$matricula") { inclusive = true }
                     }
                 }
             )

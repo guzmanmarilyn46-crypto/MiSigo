@@ -13,18 +13,13 @@ import com.utm.sigo.ui.theme.SIGOUTMTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Obtener la instancia de la aplicación
-        val app = application as SigoApplication
-        val repository = app.repository
-
         setContent {
             SIGOUTMTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavigation(repository = repository)
+                    AppNavigation()
                 }
             }
         }

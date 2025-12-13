@@ -10,26 +10,24 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SigoDao {
-    // Usuario
+
+    // --- Usuario ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUsuario(usuario: UsuarioEntity)
 
-    @Query("SELECT * FROM usuarios WHERE matricula = :matricula")
-    suspend fun getUsuario(matricula: String): UsuarioEntity?
+    @Query("SELECT * FROM usuarios WHERE username = :username LIMIT 1")
+    fun getUsuario(username: String): Flow<UsuarioEntity?>
 
     @Query("DELETE FROM usuarios")
-    suspend fun clearUsuarios()
+    suspend fun clearAllUsuarios()
 
-    // Calificaciones
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCalificacion(calificacion: CalificacionEntity)
-
+    // --- Calificaciones (Se mantienen por si se usan a futuro) ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCalificaciones(calificaciones: List<CalificacionEntity>)
 
     @Query("SELECT * FROM calificaciones WHERE matricula = :matricula ORDER BY semestre DESC, materia ASC")
     fun getCalificaciones(matricula: String): Flow<List<CalificacionEntity>>
 
-    @Query("DELETE FROM calificaciones WHERE matricula = :matricula")
-    suspend fun clearCalificaciones(matricula: String)
+    @Query("DELETE FROM calificaciones")
+    suspend fun clearAllCalificaciones()
 }

@@ -1,92 +1,50 @@
 package com.utm.sigo.data
 
 import com.utm.sigo.data.dao.SigoDao
-import com.utm.sigo.model.Calificacion
-import com.utm.sigo.model.Usuario
+import com.utm.sigo.data.entities.UsuarioEntity
+import com.utm.sigo.data.model.UserResponse
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 
-open class SigoRepository(
-    private val sigoDao: SigoDao? = null
-) {
-    // Usuario
-    open suspend fun saveUsuario(usuario: Usuario) {
-        sigoDao?.insertUsuario(usuario.toEntity())
+class SigoRepository(private val sigoDao: SigoDao) {
+
+    /**
+     * Guarda la información del usuario de la respuesta de la API en la base de datos local.
+     */
+    suspend fun saveUser(userResponse: UserResponse) {
+        val usuarioEntity = userResponse.toEntity()
+        sigoDao.insertUsuario(usuarioEntity)
     }
 
-    open suspend fun getUsuario(matricula: String): Usuario? {
-        return sigoDao?.getUsuario(matricula)?.toModel()
+    /**
+     * Obtiene el perfil del usuario guardado en la base de datos local.
+     */
+    fun getSavedUser(username: String): Flow<UsuarioEntity?> {
+        return sigoDao.getUsuario(username)
     }
 
-    // Calificaciones
-    open suspend fun saveCalificaciones(matricula: String, calificaciones: List<Calificacion>) {
-        sigoDao?.insertCalificaciones(calificaciones.map { it.toEntity(matricula) })
-    }
-
-    open fun getCalificaciones(matricula: String): Flow<List<Calificacion>> {
-        return sigoDao?.getCalificaciones(matricula)?.map { entities ->
-            entities.map { it.toModel() }
-        } ?: emptyFlow()
-    }
-
-    open suspend fun clearUserData(matricula: String) {
-        sigoDao?.clearCalificaciones(matricula)
-        sigoDao?.clearUsuarios()
+    /**
+     * Limpia todos los datos del usuario de la base de datos (logout).
+     */
+    suspend fun clearAllUserData() {
+        sigoDao.clearAllUsuarios()
+        // Aquí también podrías limpiar otras tablas relacionadas, como calificaciones.
     }
 }
 
-// Extension functions
-private fun Usuario.toEntity(): com.utm.sigo.data.entities.UsuarioEntity {
-    return com.utm.sigo.data.entities.UsuarioEntity(
-        matricula = matricula,
-        nombre = nombre,
-        apellidos = apellidos,
-        carrera = carrera,
-        semestre = semestre,
-        email = email,
-        telefono = telefono,
-        fotoUrl = null
-    )
-}
-
-private fun com.utm.sigo.data.entities.UsuarioEntity.toModel(): Usuario {
-    return Usuario(
-        matricula = matricula,
-        nombre = nombre,
-        apellidos = apellidos,
-        carrera = carrera,
-        semestre = semestre,
-        email = email,
-        telefono = telefono,
-        fotoUrl = null
-    )
-}
-
-private fun Calificacion.toEntity(matricula: String): com.utm.sigo.data.entities.CalificacionEntity {
-    return com.utm.sigo.data.entities.CalificacionEntity(
-        id = id,
-        matricula = matricula,
-        materia = materia,
-        codigo = codigo,
-        semestre = semestre,
-        calificacion = calificacion,
-        creditos = creditos,
-        fecha = fecha,
-        estado = estado
-    )
-}
-
-private fun com.utm.sigo.data.entities.CalificacionEntity.toModel(): Calificacion {
-    return Calificacion(
-        id = id,
-        materia = materia,
-        codigo = codigo,
-        semestre = semestre,
-        calificacion = calificacion,
-        creditos = creditos,
-        fecha = fecha,
-        estado = estado
+/**
+ * Función de extensión para mapear la respuesta de la API (UserResponse) a la entidad de la base de datos (UsuarioEntity).
+ */
+private fun UserResponse.toEntity(): UsuarioEntity {
+    return UsuarioEntity(
+        username = this.username,
+        active = this.active,
+        accessModule = this.accessModule,
+        passwordId = this.passwordId,
+        registered = this.registered,
+        profileName = this.profileName,
+        email = this.email,
+        id = this.id,
+        roles = this.roles,
+        token = this.token
     )
 }

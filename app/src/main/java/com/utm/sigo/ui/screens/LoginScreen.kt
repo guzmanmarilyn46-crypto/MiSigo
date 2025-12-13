@@ -9,23 +9,41 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.utm.sigo.SigoApplication
+import com.utm.sigo.viewmodel.AuthViewModel
+import com.utm.sigo.viewmodel.ViewModelFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginSuccess: (String) -> Unit, // Cambiado para recibir matrícula
-    repository: com.utm.sigo.data.SigoRepository
+    onLoginSuccess: (String) -> Unit,
 ) {
+    // Obtener el contexto actual para acceder al repositorio desde la aplicación
+    val context = LocalContext.current
+    val sigoRepository = (context.applicationContext as SigoApplication).repository
+
+    // Obtener una instancia del ViewModel usando la factory
+    val authViewModel: AuthViewModel = viewModel(factory = ViewModelFactory(sigoRepository))
+
     var matricula by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var loginError by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
 
-    val coroutineScope = rememberCoroutineScope()
+    // Observar el estado desde el ViewModel
+    val isLoading by authViewModel.isLoading.collectAsState()
+    val loginError by authViewModel.loginError.collectAsState()
+    val isAuthenticated by authViewModel.isAuthenticated.collectAsState()
+
+    // Efecto para navegar cuando el login es exitoso
+    LaunchedEffect(isAuthenticated) {
+        if (isAuthenticated) {
+            onLoginSuccess(matricula)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -39,46 +57,38 @@ fun LoginScreen(
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         Text(
             text = "Sistema Integral de Gestión y Operación",
             style = MaterialTheme.typography.titleMedium
         )
-
         Spacer(modifier = Modifier.height(48.dp))
 
-        // Campo de matrícula
         OutlinedTextField(
             value = matricula,
             onValueChange = { matricula = it },
             label = { Text("Matrícula") },
-            leadingIcon = {
-                Icon(Icons.Default.Person, contentDescription = "Matrícula")
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            isError = loginError != null
         )
-
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Campo de contraseña
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Contraseña") },
-            leadingIcon = {
-                Icon(Icons.Default.Lock, contentDescription = "Contraseña")
-            },
+            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            isError = loginError != null
         )
 
-        if (!loginError.isNullOrEmpty()) {
+        if (loginError != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = loginError!!,
@@ -89,68 +99,21 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Botón de login
         Button(
             onClick = {
-                if (matricula.isBlank() || password.isBlank()) {
-                    loginError = "Ingresa matrícula y contraseña"
-                    return@Button
-                }
-
-                isLoading = true
-                loginError = null
-
-                coroutineScope.launch {
-                    try {
-                        // Simular autenticación (1 segundo)
-                        kotlinx.coroutines.delay(1000)
-
-                        // Crear ViewModel y guardar datos
-                        val authViewModel = com.utm.sigo.viewmodel.AuthViewModel(repository)
-                        authViewModel.login(matricula, password)
-
-                        // Navegar a la pantalla principal
-                        onLoginSuccess(matricula) // Pasar la matrícula real
-
-                    } catch (e: Exception) {
-                        loginError = "Error: ${e.message}"
-                    } finally {
-                        isLoading = false
-                    }
-                }
+                // Llama al método de login en el ViewModel
+                authViewModel.login(matricula, password)
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
-            enabled = !isLoading && matricula.isNotBlank() && password.isNotBlank()
+            enabled = !isLoading
         ) {
             if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
             } else {
                 Text("Iniciar Sesión")
             }
         }
-
-        // Botón de prueba rápido
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = {
-                matricula = "20230001"
-                password = "123456"
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Usar credenciales de prueba")
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-        Text(
-            text = "Para pruebas, usa cualquier matrícula y contraseña",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
-        )
     }
 }
